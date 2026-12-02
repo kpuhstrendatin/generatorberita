@@ -222,7 +222,7 @@ input:disabled{opacity:.55}
 .btn.gold{background:linear-gradient(120deg,#f7c21a,#ffdf62);color:var(--r700);box-shadow:0 12px 24px -10px rgba(247,194,26,.8)}
 .btn.soft{background:#fff;color:var(--r600);border:1.5px solid #f0d3d5;box-shadow:none}
 .btn.soft:hover{background:#fff5f5;border-color:var(--r500)}
-.btn.ink{background:var(--ink);box-shadow:0 12px 24px -12px rgba(0,0,0,.6)}
+.btn.ink{background:#1d1414;color:#fff;box-shadow:0 12px 24px -12px rgba(0,0,0,.6)}
 .btn.block{width:100%}
 .btn.sm{padding:9px 14px;font-size:12px;border-radius:12px}
 .btn svg{width:16px;height:16px}
@@ -391,6 +391,13 @@ footer b{color:var(--r600)}
 /* Penghitung teks */
 .cnt{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:7px}
 .cnt.warn{color:#b3121c}
+/* Deretan template di pratinjau */
+.pv-strip{display:flex;gap:9px;overflow-x:auto;padding:12px 2px 6px;margin-top:6px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.pv-t{flex:0 0 56px;height:70px;padding:0;border:2.5px solid transparent;border-radius:11px;overflow:hidden;background:#f3ecec;cursor:pointer;scroll-snap-align:center;transition:transform .15s,border-color .2s,box-shadow .2s}
+.pv-t img{width:100%;height:100%;object-fit:cover;display:block}
+.pv-t:hover{transform:translateY(-2px)}
+.pv-t.active{border-color:var(--r600);box-shadow:0 8px 16px -8px rgba(143,12,20,.7)}
+.pv-add{flex:0 0 56px;height:70px;border:2px dashed #e6b9bd;border-radius:11px;background:#fff8f8;color:var(--r600);font:inherit;font-size:24px;font-weight:800;cursor:pointer;scroll-snap-align:center}
 /* Pilihan template di pratinjau */
 .pv-sel{width:100%;margin-top:12px;padding:10px 12px;border-radius:14px;border:1.5px solid #eadcdc;font:inherit;font-size:13px;font-weight:700;background:#fffdfd;color:var(--ink)}
 /* Riwayat dengan thumbnail */
@@ -417,6 +424,8 @@ footer b{color:var(--r600)}
   .chip,.sb-btn,.hist button,.btn.soft{background:#2a1f1f;color:var(--ink2);border-color:#4a3535}
   .btn.soft{background:#2a1f1f;color:#ffb3b8;border-color:#5a3535}
   .tpl{border-color:#382929}
+  .pv-t{background:#2a1f1f}
+  .pv-add{background:#2a1a1a;border-color:#6a3535}
   .tpl img,.hist .th{background:#2a1f1f}
   .tpl-add{background:#2a1a1a;border-color:#6a3535}
   .tpl-add:hover{background:#3a2222}
@@ -604,7 +613,7 @@ footer b{color:var(--r600)}
           <span class="badge" id="sizeBadge">1080 × 1350 px</span>
         </div>
         <div class="canvasbox"><canvas id="cv"></canvas></div>
-        <select id="pvTpl" class="pv-sel" onchange="pickTplFromPv(this.value)" aria-label="Ganti template"></select>
+        <div class="pv-strip" id="pvStrip" aria-label="Ganti template"></div>
         <div class="pv-actions">
           <button class="btn block" id="btnRec" onclick="rekamVideo()" style="display:none">⏺ Rekam Video Story</button>
           <button class="btn block" onclick="download()">
@@ -710,7 +719,7 @@ let W = 1080, H = 1350;
 const MODEL_DEFAULT = 'gemini-3.5-flash-lite';
 const FALLBACK_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
 // Ubah nilai ini setiap kali index.html diperbarui agar tombol "Versi terbaru" bisa mendeteksi perubahan
-const APP_VERSION = '2026.11.18-26';
+const APP_VERSION = '2026.11.18-28';
 
 // ===== TEMPLATE BAWAAN (file di root repositori) =====
 const DEFAULT_TEMPLATES = [
@@ -1025,33 +1034,32 @@ function renderGallery() {
   add.innerHTML = `<span class="plus"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>Tambah Template<small>PNG / JPG 1080×1350</small>`;
   add.onclick = openAddTemplate;
   g.appendChild(add);
-  fillPvSelect();
+  fillPvStrip();
 }
-// Menu template di pratinjau: semua jenis dikelompokkan, bisa pindah jenis langsung dari sini
-function fillPvSelect() {
-  const sel = $('pvTpl');
-  sel.innerHTML = '';
-  sel.appendChild(new Option('— pilih template —', ''));
+// Deretan thumbnail template di bawah pratinjau: semua jenis, langsung bisa diklik
+function fillPvStrip() {
+  const box = $('pvStrip');
+  box.innerHTML = '';
   ['sampul', 'dokumentasi', 'story'].forEach(type => {
-    const og = document.createElement('optgroup');
-    og.label = TYPE_LABEL[type];
-    const list = TEMPLATES.filter(t => t.type === type);
-    if (!list.length) {
-      const o = new Option('belum ada template', ''); o.disabled = true; og.appendChild(o);
-    }
-    list.forEach(t => og.appendChild(new Option(t.name, t.id)));
-    sel.appendChild(og);
+    TEMPLATES.filter(t => t.type === type).forEach(t => {
+      const b = document.createElement('button');
+      b.className = 'pv-t' + (t.id === S.tplId ? ' active' : '');
+      b.title = `${t.name} · ${TYPE_LABEL[type]}`;
+      b.setAttribute('aria-label', `${t.name}, ${TYPE_LABEL[type]}`);
+      b.innerHTML = `<img src="${t.src}" alt="" onerror="this.style.display='none'">`;
+      b.onclick = () => selectTemplate(t.id);
+      box.appendChild(b);
+    });
   });
-  sel.appendChild(new Option('+ Tambah template…', '__add__'));
-  sel.value = S.tplId || '';
-}
-function pickTplFromPv(id) {
-  if (id === '__add__') {
-    openAddTemplate();
-    $('pvTpl').value = S.tplId || '';
-    return;
-  }
-  if (id) selectTemplate(id);
+  const add = document.createElement('button');
+  add.className = 'pv-add';
+  add.textContent = '+';
+  add.title = 'Tambah template';
+  add.setAttribute('aria-label', 'Tambah template');
+  add.onclick = openAddTemplate;
+  box.appendChild(add);
+  const act = box.querySelector('.pv-t.active');
+  if (act) act.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
 const TPL_CACHE = {};
