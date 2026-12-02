@@ -349,6 +349,23 @@ footer b{color:var(--r600)}
   .type{flex-direction:row;align-items:center}
   .type .ti{width:44px;height:44px}
 }
+.stepbar{display:none}
+.step-off{display:none !important}
+.sb-btn{flex:0 0 auto;border:1.5px solid #efe4e4;background:#fff;border-radius:14px;padding:12px 14px;font:inherit;font-weight:800;font-size:13px;color:var(--ink2);cursor:pointer}
+.sb-btn.primary{background:linear-gradient(120deg,var(--r700),var(--r500));color:#fff;border:0;box-shadow:0 10px 20px -10px rgba(143,12,20,.7)}
+.sb-btn:disabled{opacity:.4;cursor:default}
+.sb-mid{flex:1;min-width:0;text-align:center}
+.sb-label{font-size:12.5px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-dots{display:flex;gap:5px;justify-content:center;margin-top:7px}
+.sb-dots span{width:7px;height:7px;border-radius:50%;background:#e6d7d7;transition:all .2s}
+.sb-dots span.on{background:var(--r600);width:20px;border-radius:4px}
+@media(max-width:960px){
+  .stepbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;gap:10px;align-items:center;
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);
+    backdrop-filter:blur(10px);box-shadow:0 -10px 30px -12px rgba(74,0,6,.35)}
+  .main{padding-bottom:120px}
+  body.typing .stepbar{display:none}
+}
 </style>
 </head>
 <body>
@@ -379,7 +396,7 @@ footer b{color:var(--r600)}
 <main class="main">
 
   <!-- Jenis cover -->
-  <div class="hero-types">
+  <div class="hero-types" id="heroTypes">
     <button class="type" data-type="sampul" onclick="selectType('sampul')">
       <span class="tick"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span>
       <span class="ti"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/></svg></span>
@@ -398,7 +415,7 @@ footer b{color:var(--r600)}
   </div>
 
   <!-- Template -->
-  <section class="card">
+  <section class="card" id="galleryCard">
     <div class="gal-h">
       <div class="card-h" style="margin:0"><span class="bar"></span><h3>Pilih Template</h3></div>
       <button class="chip" onclick="openAddTemplate()">
@@ -413,7 +430,7 @@ footer b{color:var(--r600)}
   <div class="grid">
     <div>
       <!-- Foto -->
-      <div class="card">
+      <div class="card" id="cardPhoto">
         <div class="card-h"><span class="bar"></span><h3 id="photoTitle">Foto Utama</h3><span class="hint">JPG / PNG</span></div>
         <div class="pickrow">
         <label class="filepick" for="photoFile" id="pick1">
@@ -464,7 +481,7 @@ footer b{color:var(--r600)}
       </div>
 
       <!-- Judul / Keterangan & AI -->
-      <div class="card">
+      <div class="card" id="cardText">
         <div class="card-h"><span class="bar"></span><h3 id="textTitle">Judul</h3><span class="hint">✨ Gemini AI</span></div>
         <label class="lbl" id="lblSantai" for="inputSantai">Judul (bahasa santai)</label>
         <div class="vrow">
@@ -487,7 +504,7 @@ footer b{color:var(--r600)}
       </div>
 
       <!-- Caption -->
-      <div class="card">
+      <div class="card" id="cardCaption">
         <div class="card-h"><span class="bar"></span><h3>Caption Media Sosial</h3><span class="hint">#temanpemilih #KPUKabHST</span></div>
         <div class="help" style="margin:0 0 12px">Caption memuat konteks, manfaat, dan ajakan (call to action). Hashtag #temanpemilih dan #KPUKabHST selalu disertakan.</div>
         <button class="btn block" id="btnCap" onclick="buatCaption()">
@@ -501,7 +518,7 @@ footer b{color:var(--r600)}
       </div>
 
       <!-- Riwayat -->
-      <div class="card">
+      <div class="card" id="cardHist">
         <div class="card-h"><span class="bar"></span><h3>Riwayat</h3></div>
         <div class="hist" id="hist"></div>
       </div>
@@ -530,6 +547,15 @@ footer b{color:var(--r600)}
 </main>
 
 <footer>Dibuat untuk <b>KPU Kabupaten Hulu Sungai Tengah</b> · Pemilu Sarana Integrasi Bangsa</footer>
+
+<nav class="stepbar" id="stepbar" aria-label="Langkah pembuatan">
+  <button class="sb-btn" id="sbPrev" onclick="stepMove(-1)">← Kembali</button>
+  <div class="sb-mid">
+    <div class="sb-label" id="sbLabel">Langkah 1</div>
+    <div class="sb-dots" id="sbDots"></div>
+  </div>
+  <button class="sb-btn primary" id="sbNext" onclick="stepMove(1)">Lanjut →</button>
+</nav>
 
 <!-- MODAL KAMERA -->
 <div class="modal" id="camModal" onclick="if(event.target===this)closeCamera()">
@@ -613,7 +639,7 @@ let W = 1080, H = 1350;
 const MODEL_DEFAULT = 'gemini-3.5-flash-lite';
 const FALLBACK_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
 // Ubah nilai ini setiap kali index.html diperbarui agar tombol "Versi terbaru" bisa mendeteksi perubahan
-const APP_VERSION = '2026.11.18-20';
+const APP_VERSION = '2026.11.18-21';
 
 // ===== TEMPLATE BAWAAN (file di root repositori) =====
 const DEFAULT_TEMPLATES = [
@@ -1009,6 +1035,7 @@ function updateModeUI() {
   $('lblHasil').textContent = dok ? 'Narasi 1 kalimat' : 'Judul formal';
   $('hasil').placeholder = dok ? 'Narasi akan muncul di sini' : 'Judul formal akan muncul di sini';
   $('btnAIText').textContent = aiLabel();
+  renderSteps();
 }
 function aiLabel() { return isDok() ? 'Buat Narasi dengan AI' : 'Formalkan Judul dengan AI'; }
 
@@ -1410,6 +1437,7 @@ function clearVideo() {
   }
   if ($('btnRec')) $('btnRec').style.display = 'none';
   updateRotBtn();
+  renderSteps();
 }
 async function rekamVideo() {
   if (!S.video || S.recording) return;
@@ -1537,6 +1565,48 @@ function toggleVoice(fieldId, btnId) {
 // Sembunyikan tombol suara jika browser tidak mendukung
 if (!SR) document.querySelectorAll('.mic-btn, #micHasil').forEach(b => b.style.display = 'none');
 
+// ===== Langkah bertahap di HP =====
+const MOBILE_STEPS = [
+  { label: 'Jenis & template', ids: ['heroTypes', 'galleryCard'] },
+  { label: 'Foto', ids: ['cardPhoto'] },
+  { label: 'Tanggal', ids: ['cardDate'] },
+  { label: 'Judul / narasi', ids: ['cardText'] },
+  { label: 'Caption', ids: ['cardCaption'] },
+  { label: 'Riwayat', ids: ['cardHist'] }
+];
+let stepIdx = 0;
+const isMobileView = () => window.matchMedia('(max-width:960px)').matches;
+function visibleSteps() {
+  // Langkah yang disembunyikan (misalnya Tanggal pada Dokumentasi) dilewati
+  return MOBILE_STEPS.filter(st => st.ids.some(id => { const el = $(id); return el && el.style.display !== 'none'; }));
+}
+function renderSteps() {
+  if (!isMobileView()) {
+    document.querySelectorAll('.step-off').forEach(el => el.classList.remove('step-off'));
+    return;
+  }
+  const vis = visibleSteps();
+  if (!vis.length) return;
+  stepIdx = Math.max(0, Math.min(vis.length - 1, stepIdx));
+  const cur = vis[stepIdx];
+  MOBILE_STEPS.forEach(st => st.ids.forEach(id => {
+    const el = $(id);
+    if (el) el.classList.toggle('step-off', st !== cur);
+  }));
+  $('sbLabel').textContent = `${stepIdx + 1}/${vis.length} · ${cur.label}`;
+  $('sbDots').innerHTML = vis.map((_, i) => `<span class="${i === stepIdx ? 'on' : ''}"></span>`).join('');
+  $('sbPrev').disabled = stepIdx === 0;
+  $('sbNext').textContent = stepIdx === vis.length - 1 ? 'Mulai lagi ↺' : 'Lanjut →';
+}
+function stepMove(d) {
+  const vis = visibleSteps();
+  if (d > 0 && stepIdx === vis.length - 1) stepIdx = 0;   // langkah terakhir: kembali ke awal
+  else stepIdx = Math.max(0, Math.min(vis.length - 1, stepIdx + d));
+  renderSteps();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+window.addEventListener('resize', renderSteps);
+
 // ===== Pasang aplikasi (PWA) =====
 let deferredPrompt = null;
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -1597,6 +1667,7 @@ updateAiChip();
 const savedModel = localStorage.getItem('gemini_model');
 $('modelS').value = savedModel || MODEL_DEFAULT;
 selectType('sampul');
+renderSteps();
 applyDate();
 renderHist();
 if (!localStorage.getItem('gemini_key')) setTimeout(openSettings, 400);
