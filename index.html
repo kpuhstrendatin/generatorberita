@@ -293,8 +293,9 @@ input:disabled{opacity:.55}
 .badge{font-size:11px;font-weight:800;color:var(--r600);background:#fff0f1;padding:6px 11px;border-radius:999px;border:1px solid #f6d0d3}
 .canvasbox{border-radius:18px;overflow:hidden;background:repeating-conic-gradient(#f6f1f1 0 25%,#fff 0 50%) 0 0/22px 22px}
 canvas{width:100%;height:auto;display:block}
-.pv-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-.pv-actions .btn.block{grid-column:1/-1}
+.pv-actions{display:flex;flex-wrap:nowrap;gap:8px;margin-top:12px}
+.pv-actions .btn{flex:1 1 0;min-width:0;padding:12px 8px;font-size:12.5px;white-space:nowrap;margin:0}
+.pv-actions .btn.block{width:auto;flex:1.35 1 0}
 
 /* ================= RIWAYAT ================= */
 .hist{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto}
@@ -659,7 +660,7 @@ canvas{cursor:zoom-in}
           <button class="chip pv-tog" id="pvTog" onclick="openLightbox()">🔍 Perbesar</button>
         </div>
         <div class="canvasbox"><canvas id="cv"></canvas></div>
-        <div class="pv-strip" id="pvStrip" aria-label="Ganti template"></div>
+        <select id="pvSel" class="pv-sel" onchange="pickTplFromPv(this.value)" aria-label="Ganti template"></select>
         <div class="pv-actions">
           <button class="btn block" id="btnRec" onclick="rekamVideo()" style="display:none">⏺ Rekam Video Story</button>
           <button class="btn block" onclick="download()">
@@ -796,7 +797,7 @@ let W = 1080, H = 1350;
 const MODEL_DEFAULT = 'gemini-3.5-flash-lite';
 const FALLBACK_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
 // Ubah nilai ini setiap kali index.html diperbarui agar tombol "Versi terbaru" bisa mendeteksi perubahan
-const APP_VERSION = '2026.11.18-30';
+const APP_VERSION = '2026.11.18-31';
 
 // ===== TEMPLATE BAWAAN (file di root repositori) =====
 const DEFAULT_TEMPLATES = [
@@ -1113,30 +1114,25 @@ function renderGallery() {
   g.appendChild(add);
   fillPvStrip();
 }
-// Deretan thumbnail template di bawah pratinjau: semua jenis, langsung bisa diklik
+// Dropdown template di pratinjau: dikelompokkan per jenis, bisa pindah jenis langsung dari sini
 function fillPvStrip() {
-  const box = $('pvStrip');
-  box.innerHTML = '';
+  const sel = $('pvSel');
+  sel.innerHTML = '';
+  sel.appendChild(new Option('— pilih template —', ''));
   ['sampul', 'dokumentasi', 'story'].forEach(type => {
-    TEMPLATES.filter(t => t.type === type).forEach(t => {
-      const b = document.createElement('button');
-      b.className = 'pv-t' + (t.id === S.tplId ? ' active' : '');
-      b.title = `${t.name} · ${TYPE_LABEL[type]}`;
-      b.setAttribute('aria-label', `${t.name}, ${TYPE_LABEL[type]}`);
-      b.innerHTML = `<img src="${t.src}" alt="" onerror="this.style.display='none'">`;
-      b.onclick = () => selectTemplate(t.id);
-      box.appendChild(b);
-    });
+    const og = document.createElement('optgroup');
+    og.label = TYPE_LABEL[type];
+    const list = TEMPLATES.filter(t => t.type === type);
+    if (!list.length) { const o = new Option('belum ada template', ''); o.disabled = true; og.appendChild(o); }
+    list.forEach(t => og.appendChild(new Option(t.name, t.id)));
+    sel.appendChild(og);
   });
-  const add = document.createElement('button');
-  add.className = 'pv-add';
-  add.textContent = '+';
-  add.title = 'Tambah template';
-  add.setAttribute('aria-label', 'Tambah template');
-  add.onclick = openAddTemplate;
-  box.appendChild(add);
-  const act = box.querySelector('.pv-t.active');
-  if (act) act.scrollIntoView({ block: 'nearest', inline: 'center' });
+  sel.appendChild(new Option('+ Tambah template…', '__add__'));
+  sel.value = S.tplId || '';
+}
+function pickTplFromPv(id) {
+  if (id === '__add__') { openAddTemplate(); $('pvSel').value = S.tplId || ''; return; }
+  if (id) selectTemplate(id);
 }
 
 const TPL_CACHE = {};
