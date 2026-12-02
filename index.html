@@ -682,14 +682,9 @@ footer b{color:var(--r600)}
         <datalist id="modelList">
           <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (default, hemat & cepat)</option>
           <option value="gemini-3.5-flash">Gemini 3.5 Flash (seimbang)</option>
-          <option value="gemini-3.5-pro">Gemini 3.5 Pro (kualitas tertinggi)</option>
           <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite</option>
           <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
-          <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
-          <option value="gemini-2.0-flash-lite">Gemini 2.0 Flash-Lite</option>
-          <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
-          <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
-          <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+          <option value="gemini-2.5-pro">Gemini 2.5 Pro (kualitas lebih baik)</option>
         </datalist>
         <div class="help">Pilih dari daftar, atau ketik ID model lain (misalnya Gemini 4 Hydrogen). Salin ID persisnya dari Google AI Studio, lalu tekan Tes Koneksi.</div>
         <div class="btn-row" style="margin-top:14px">
@@ -715,7 +710,7 @@ let W = 1080, H = 1350;
 const MODEL_DEFAULT = 'gemini-3.5-flash-lite';
 const FALLBACK_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
 // Ubah nilai ini setiap kali index.html diperbarui agar tombol "Versi terbaru" bisa mendeteksi perubahan
-const APP_VERSION = '2026.11.18-23';
+const APP_VERSION = '2026.11.18-25';
 
 // ===== TEMPLATE BAWAAN (file di root repositori) =====
 const DEFAULT_TEMPLATES = [
@@ -1030,13 +1025,34 @@ function renderGallery() {
   add.innerHTML = `<span class="plus"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>Tambah Template<small>PNG / JPG 1080×1350</small>`;
   add.onclick = openAddTemplate;
   g.appendChild(add);
+  fillPvSelect();
+}
+// Menu template di pratinjau: semua jenis dikelompokkan, bisa pindah jenis langsung dari sini
+function fillPvSelect() {
   const sel = $('pvTpl');
   sel.innerHTML = '';
-  sel.add(new Option('— ganti template —', ''));
-  TEMPLATES.filter(t => t.type === S.type).forEach(t => sel.add(new Option(t.name, t.id)));
+  sel.appendChild(new Option('— pilih template —', ''));
+  ['sampul', 'dokumentasi', 'story'].forEach(type => {
+    const og = document.createElement('optgroup');
+    og.label = TYPE_LABEL[type];
+    const list = TEMPLATES.filter(t => t.type === type);
+    if (!list.length) {
+      const o = new Option('belum ada template', ''); o.disabled = true; og.appendChild(o);
+    }
+    list.forEach(t => og.appendChild(new Option(t.name, t.id)));
+    sel.appendChild(og);
+  });
+  sel.appendChild(new Option('+ Tambah template…', '__add__'));
   sel.value = S.tplId || '';
 }
-function pickTplFromPv(id) { if (id) selectTemplate(id); }
+function pickTplFromPv(id) {
+  if (id === '__add__') {
+    openAddTemplate();
+    $('pvTpl').value = S.tplId || '';
+    return;
+  }
+  if (id) selectTemplate(id);
+}
 
 const TPL_CACHE = {};
 async function getTemplateCanvas(t) {
