@@ -469,6 +469,25 @@ footer b{color:var(--r600)}
   .result{background:#1d2b22;border-color:#2c4a36}
   .rs-tx b{color:#9ff0bd}
 }
+
+/* Penyetel zoom dan posisi: tersembunyi sampai dibuka */
+details.adj{margin-top:14px}
+details.adj summary{cursor:pointer;list-style:none;padding:11px 14px;border-radius:14px;background:#fffafa;border:1px solid var(--line);font-weight:800;font-size:13px;color:var(--ink2)}
+details.adj summary::-webkit-details-marker{display:none}
+details.adj summary::after{content:'+';float:right;font-size:16px;line-height:1}
+details.adj[open] summary{margin-bottom:6px}
+details.adj[open] summary::after{content:'−'}
+/* Pratinjau perbesar */
+.modal.lb{background:rgba(10,6,6,.86);padding:12px}
+.modal.lb img{max-width:100%;max-height:92vh;border-radius:16px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);object-fit:contain}
+canvas{cursor:zoom-in}
+@media(max-width:960px){
+  canvas{height:24vh}
+  .preview{top:0}
+}
+@media (prefers-color-scheme: dark){
+  details.adj summary{background:#2a1f1f;border-color:#4a3535;color:var(--ink2)}
+}
 </style>
 </head>
 <body>
@@ -544,12 +563,13 @@ footer b{color:var(--r600)}
         <button class="cam-btn" onclick="openCamera(1)" title="Ambil dari kamera" aria-label="Ambil dari kamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
         </div>
         <input type="file" id="photoFile" accept="image/*" class="sr">
-        <label class="lbl">Zoom</label>
+        <details class="adj"><summary>Atur zoom & posisi</summary>
         <input type="range" id="zoom" min="1" max="2.5" step="0.01" value="1">
         <label class="lbl">Geser horizontal</label>
         <input type="range" id="posX" min="-1" max="1" step="0.01" value="0">
         <label class="lbl">Geser vertikal</label>
         <input type="range" id="posY" min="-1" max="1" step="0.01" value="0">
+        </details>
 
         <div class="pblock" id="photo2Block" style="display:none">
           <div class="sub">Foto 2 (bawah)</div>
@@ -562,12 +582,13 @@ footer b{color:var(--r600)}
           <button class="cam-btn" onclick="openCamera(2)" title="Ambil dari kamera" aria-label="Ambil dari kamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
           </div>
           <input type="file" id="photoFile2" accept="image/*" class="sr">
-          <label class="lbl">Zoom</label>
+          <details class="adj"><summary>Atur zoom & posisi</summary>
           <input type="range" id="zoom2" min="1" max="2.5" step="0.01" value="1">
           <label class="lbl">Geser horizontal</label>
           <input type="range" id="posX2" min="-1" max="1" step="0.01" value="0">
           <label class="lbl">Geser vertikal</label>
           <input type="range" id="posY2" min="-1" max="1" step="0.01" value="0">
+          </details>
         </div>
         <div class="btn-row">
           <button class="chip" onclick="resetPhoto()">↺ Reset posisi foto</button>
@@ -635,7 +656,7 @@ footer b{color:var(--r600)}
         <div class="pv-h">
           <h2>Pratinjau</h2>
           <span class="badge" id="sizeBadge">1080 × 1350 px</span>
-          <button class="chip pv-tog" id="pvTog" onclick="togglePreview()">Sembunyikan</button>
+          <button class="chip pv-tog" id="pvTog" onclick="openLightbox()">🔍 Perbesar</button>
         </div>
         <div class="canvasbox"><canvas id="cv"></canvas></div>
         <div class="pv-strip" id="pvStrip" aria-label="Ganti template"></div>
@@ -666,6 +687,11 @@ footer b{color:var(--r600)}
   </div>
   <button class="sb-btn primary" id="sbNext" onclick="stepMove(1)">Lanjut →</button>
 </nav>
+
+<!-- PRATINJAU PERBESAR -->
+<div class="modal lb" id="lightbox" onclick="closeLightbox()">
+  <img id="lbImg" alt="Pratinjau cover">
+</div>
 
 <!-- PANDUAN -->
 <div class="modal" id="tourModal">
@@ -770,7 +796,7 @@ let W = 1080, H = 1350;
 const MODEL_DEFAULT = 'gemini-3.5-flash-lite';
 const FALLBACK_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
 // Ubah nilai ini setiap kali index.html diperbarui agar tombol "Versi terbaru" bisa mendeteksi perubahan
-const APP_VERSION = '2026.11.18-29';
+const APP_VERSION = '2026.11.18-30';
 
 // ===== TEMPLATE BAWAAN (file di root repositori) =====
 const DEFAULT_TEMPLATES = [
@@ -1842,6 +1868,13 @@ function hideResult() {
   if (S.resultUrl) { URL.revokeObjectURL(S.resultUrl); S.resultUrl = null; }
 }
 
+// ===== Pratinjau perbesar =====
+function openLightbox() {
+  $('lbImg').src = cv.toDataURL('image/jpeg', 0.92);
+  $('lightbox').classList.add('open');
+}
+function closeLightbox() { $('lightbox').classList.remove('open'); }
+cv.addEventListener('click', openLightbox);
 // ===== Pratinjau bisa disembunyikan (HP) =====
 function togglePreview() {
   const pv = document.querySelector('.preview');
