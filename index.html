@@ -797,7 +797,7 @@ let W = 1080, H = 1350;
 const MODEL_DEFAULT = 'gemini-3.5-flash-lite';
 const FALLBACK_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
 // Ubah nilai ini setiap kali index.html diperbarui agar tombol "Versi terbaru" bisa mendeteksi perubahan
-const APP_VERSION = '2026.11.18-31';
+const APP_VERSION = '2026.12.23-32';
 
 // ===== TEMPLATE BAWAAN (file di root repositori) =====
 const DEFAULT_TEMPLATES = [
@@ -1941,7 +1941,6 @@ async function cekVersi() {
 
 // ===== Init =====
 cekVersi();
-initLogo();
 updateAiChip();
 const savedModel = localStorage.getItem('gemini_model');
 $('modelS').value = savedModel || MODEL_DEFAULT;
